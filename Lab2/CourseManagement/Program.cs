@@ -5,18 +5,19 @@ using System.Linq;
 namespace CourseManagement
 {
     // Модели
-    public class Student
-    {
-        public int Id { get; set; }
-        public string? Name { get; set; }
+    public class Student 
+    { 
+        public int Id { get; set; } 
+        public string? Name { get; set; } 
+    } 
+
+    public class Teacher 
+    { 
+        public int Id { get; set; } 
+        public string? Name { get; set; } 
     }
 
-    public class Teacher
-    {
-        public int Id { get; set; }
-        public string? Name { get; set; }
-    }
-
+    // Abstract class Course
     public abstract class Course
     {
         public int Id { get; set; }
@@ -28,150 +29,151 @@ namespace CourseManagement
 
     public class OnlineCourse : Course
     {
-        public string? Platform { get; set; }
+        public string Platform { get; set; } = string.Empty;
 
         public override void DisplayInfo()
         {
-            Console.WriteLine($"[Онлайн] Id: {Id}, Название: {Name}, Преподаватель: {AssignedTeacher?.Name ?? "Нет"}, Платформа: {Platform}, Студентов: {EnrolledStudents.Count}");
+            Console.WriteLine(
+                $"[Онлайн] Id: {Id}, Название: {Name}, " +
+                $"Преподаватель: {AssignedTeacher?.Name ?? "Нет"}, " +
+                $"Платформа: {Platform}, Студентов: {EnrolledStudents.Count}");
         }
     }
 
     public class OfflineCourse : Course
     {
-        public string? Location { get; set; }
+        public string Location { get; set; } = string.Empty;
 
         public override void DisplayInfo()
         {
-            Console.WriteLine($"[Офлайн] Id: {Id}, Название: {Name}, Преподаватель: {AssignedTeacher?.Name ?? "Нет"}, Место: {Location}, Студентов: {EnrolledStudents.Count}");
+            Console.WriteLine(
+                $"[Офлайн] Id: {Id}, Название: {Name}, " +
+                $"Преподаватель: {AssignedTeacher?.Name ?? "Нет"}, " +
+                $"Место: {Location}, Студентов: {EnrolledStudents.Count}");
         }
     }
 
-    // Класс для управления бизнес-логикой
+    // Логика системы
     public class CourseManager
     {
-        private List<Student> _students = new List<Student>();
-        private List<Teacher> _teachers = new List<Teacher>();
-        private List<Course> _courses = new List<Course>();
+        private readonly List<Student> _students = new List<Student>();
+        private readonly List<Teacher> _teachers = new List<Teacher>();
+        private readonly List<Course> _courses = new List<Course>();
+
         private int _nextStudentId = 1;
         private int _nextTeacherId = 1;
         private int _nextCourseId = 1;
 
-        // Добавить студента (для тестов или расширения)
-        public void AddStudent(string? name)
+        public void AddStudent(string name)
         {
+            if (string.IsNullOrWhiteSpace(name)) return;
             _students.Add(new Student { Id = _nextStudentId++, Name = name });
         }
 
-        // Добавить преподавателя (для тестов или расширения)
-        public void AddTeacher(string? name)
+        public void AddTeacher(string name)
         {
+            if (string.IsNullOrWhiteSpace(name)) return;
             _teachers.Add(new Teacher { Id = _nextTeacherId++, Name = name });
         }
 
-        // Добавить курс
-        public bool AddCourse(string? name, string type, string? platformOrLocation)
+        public bool AddCourse(string name, string type, string param)
         {
-            Course? course = null;
-            if (type.ToLower() == "online")
+            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(param))
+                return false;
+
+            Course course = type switch
             {
-                course = new OnlineCourse { Id = _nextCourseId++, Name = name, Platform = platformOrLocation };
-            }
-            else if (type.ToLower() == "offline")
-            {
-                course = new OfflineCourse { Id = _nextCourseId++, Name = name, Location = platformOrLocation };
-            }
-            else
-            {
-                return false; // Неверный тип
-            }
+                "online"  => new OnlineCourse
+                {
+                    Id = _nextCourseId++,
+                    Name = name,
+                    Platform = param
+                },
+                "offline" => new OfflineCourse
+                {
+                    Id = _nextCourseId++,
+                    Name = name,
+                    Location = param
+                },
+                _ => null!
+            };
+
+            if (course == null) return false;
+
             _courses.Add(course);
             return true;
         }
 
-        // Удалить курс
         public bool RemoveCourse(int id)
         {
             var course = _courses.FirstOrDefault(c => c.Id == id);
-            if (course != null)
-            {
-                _courses.Remove(course);
-                return true;
-            }
-            return false;
+            if (course is null) return false;
+
+            _courses.Remove(course);
+            return true;
         }
 
-        // Назначить преподавателя на курс
         public bool AssignTeacher(int courseId, int teacherId)
         {
             var course = _courses.FirstOrDefault(c => c.Id == courseId);
             var teacher = _teachers.FirstOrDefault(t => t.Id == teacherId);
-            if (course != null && teacher != null)
-            {
-                course.AssignedTeacher = teacher;
-                return true;
-            }
-            return false;
+
+            if (course is null || teacher is null)
+                return false;
+
+            course.AssignedTeacher = teacher;
+            return true;
         }
 
-        // Записать студента на курс
         public bool EnrollStudent(int courseId, int studentId)
         {
             var course = _courses.FirstOrDefault(c => c.Id == courseId);
             var student = _students.FirstOrDefault(s => s.Id == studentId);
-            if (course != null && student != null && !course.EnrolledStudents.Contains(student))
-            {
-                course.EnrolledStudents.Add(student);
-                return true;
-            }
-            return false;
+
+            if (course is null || student is null)
+                return false;
+
+            if (course.EnrolledStudents.Contains(student))
+                return false;
+
+            course.EnrolledStudents.Add(student);
+            return true;
         }
 
-        // Получить все курсы преподавателя
-        public List<Course> GetCoursesByTeacher(int teacherId)
-        {
-            return _courses.Where(c => c.AssignedTeacher?.Id == teacherId).ToList();
-        }
+        public List<Course> GetCoursesByTeacher(int teacherId) =>
+            _courses.Where(c => c.AssignedTeacher?.Id == teacherId).ToList();
 
-        // Получить всех студентов на курсе
-        public List<Student> GetStudentsInCourse(int courseId)
-        {
-            var course = _courses.FirstOrDefault(c => c.Id == courseId);
-            return course?.EnrolledStudents ?? new List<Student>();
-        }
+        public List<Student> GetStudentsInCourse(int courseId) =>
+            _courses.FirstOrDefault(c => c.Id == courseId)?.EnrolledStudents ?? new List<Student>();
 
-        // Получить все курсы
-        public List<Course> GetAllCourses()
-        {
-            return _courses;
-        }
-
-        // Вспомогательные методы для тестов
+        public List<Course> GetAllCourses() => _courses;
         public List<Student> GetStudents() => _students;
         public List<Teacher> GetTeachers() => _teachers;
     }
 
-    // Главная программа
+    // Основная консольная программа
     class Program
     {
         static CourseManager manager = new CourseManager();
 
         static void Main()
         {
-            SeedData(); // пример данных
+            SeedData();
+
             while (true)
             {
                 Console.WriteLine("\n--- Система управления курсами ---");
                 Console.WriteLine("1. Добавить курс");
                 Console.WriteLine("2. Удалить курс");
-                Console.WriteLine("3. Назначить преподавателя на курс");
-                Console.WriteLine("4. Записать студента на курс");
+                Console.WriteLine("3. Назначить преподавателя");
+                Console.WriteLine("4. Записать студента");
                 Console.WriteLine("5. Показать все курсы");
-                Console.WriteLine("6. Показать курсы преподавателя");
-                Console.WriteLine("7. Показать студентов на курсе");
+                Console.WriteLine("6. Курсы преподавателя");
+                Console.WriteLine("7. Студенты на курсе");
                 Console.WriteLine("0. Выход");
                 Console.Write("Выберите действие: ");
-                var choice = Console.ReadLine();
-                switch (choice)
+
+                switch (Console.ReadLine())
                 {
                     case "1": AddCourse(); break;
                     case "2": RemoveCourse(); break;
@@ -188,102 +190,100 @@ namespace CourseManagement
 
         static void SeedData()
         {
-            // Добавить преподавателей
             manager.AddTeacher("Алиса");
             manager.AddTeacher("Боб");
             manager.AddTeacher("Марина");
             manager.AddTeacher("Иван");
 
-            // Добавить студентов
             manager.AddStudent("Джон");
             manager.AddStudent("Мария");
             manager.AddStudent("Кира");
             manager.AddStudent("Лиза");
 
-            // Добавить курсы
             manager.AddCourse("Математика", "online", "Zoom");
             manager.AddCourse("Физика", "offline", "Аудитория 101");
-            manager.AddCourse("Программирование", "online", "Microsoft Teams");
+            manager.AddCourse("Программирование", "online", "Teams");
 
-            // Назначить преподавателей на курсы
-            manager.AssignTeacher(1, 1); // Алиса на Математика 
-            manager.AssignTeacher(2, 2); // Боб на Физика 
-            manager.AssignTeacher(3, 1); // Алиса на Программирование 
+            manager.AssignTeacher(1, 1);
+            manager.AssignTeacher(2, 2);
+            manager.AssignTeacher(3, 1);
 
-            // Записать студентов на курсы
-            manager.EnrollStudent(1, 1); // Джон на Математика 
-            manager.EnrollStudent(1, 2); // Мария на Математика 
-            manager.EnrollStudent(2, 1); // Джон на Физика 
-            manager.EnrollStudent(3, 2); // Мария на Программирование 
+            manager.EnrollStudent(1, 1);
+            manager.EnrollStudent(1, 2);
+            manager.EnrollStudent(2, 1);
+            manager.EnrollStudent(3, 2);
         }
 
         static void AddCourse()
         {
             Console.Write("Название курса: ");
-            string? name = Console.ReadLine();  // Sửa thành string? để tránh warning
-            Console.WriteLine("Выберите тип курса: 1. Онлайн 2. Офлайн");
+            var name = Console.ReadLine();
+
+            Console.WriteLine("Тип курса: 1. Онлайн  2. Офлайн");
             Console.Write("Введите номер: ");
-            string? typeInput = Console.ReadLine();  // Đã là string?, giữ nguyên
-            string type = typeInput == "1" ? "online" : typeInput == "2" ? "offline" : "";
-            if (string.IsNullOrEmpty(type)) { Console.WriteLine("Неверный выбор типа!"); return; }
-            Console.Write(type == "online" ? "Платформа: " : "Место проведения: ");
-            string? param = Console.ReadLine();  // Đã là string?, giữ nguyên
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(param))
+            var type = Console.ReadLine() switch
             {
-                Console.WriteLine("Название курса и платформа/место не могут быть пустыми!");
+                "1" => "online",
+                "2" => "offline",
+                _ => ""
+            };
+
+            if (string.IsNullOrWhiteSpace(type))
+            {
+                Console.WriteLine("Неверный тип!");
                 return;
             }
-            if (manager.AddCourse(name, type, param))
+
+            Console.Write(type == "online" ? "Платформа: " : "Место: ");
+            var param = Console.ReadLine();
+
+            if (manager.AddCourse(name!, type, param!))
             {
-                Console.WriteLine("Курс добавлен успешно!");
-                // Автоматически показать информацию о добавленном курсе
-                var newCourse = manager.GetAllCourses().Last(); // Получить последний добавленный курс
-                newCourse.DisplayInfo();
+                Console.WriteLine("Курс добавлен!");
+                manager.GetAllCourses().Last().DisplayInfo();
             }
-            else
-            {
-                Console.WriteLine("Ошибка добавления курса!");
-            }
+            else Console.WriteLine("Ошибка добавления.");
         }
 
         static void RemoveCourse()
         {
-            Console.Write("Введите Id курса для удаления: ");
+            Console.Write("Id курса: ");
             if (int.TryParse(Console.ReadLine(), out int id))
-            {
-                if (manager.RemoveCourse(id))
-                    Console.WriteLine("Курс удален.");
-                else
-                    Console.WriteLine("Курс не найден.");
-            }
+                Console.WriteLine(manager.RemoveCourse(id) ? "Удалено." : "Курс не найден.");
         }
 
         static void AssignTeacher()
         {
-            Console.Write("Введите Id курса: ");
+            Console.Write("Id курса: ");
             int.TryParse(Console.ReadLine(), out int courseId);
+
             Console.WriteLine("Преподаватели:");
-            foreach (var t in manager.GetTeachers()) Console.WriteLine($"{t.Id}: {t.Name}");
-            Console.Write("Введите Id преподавателя: ");
+            foreach (var t in manager.GetTeachers())
+                Console.WriteLine($"{t.Id}: {t.Name}");
+
+            Console.Write("Id преподавателя: ");
             int.TryParse(Console.ReadLine(), out int teacherId);
-            if (!manager.AssignTeacher(courseId, teacherId))
-                Console.WriteLine("Ошибка назначения преподавателя.");
-            else
-                Console.WriteLine("Преподаватель назначен.");
+
+            Console.WriteLine(manager.AssignTeacher(courseId, teacherId)
+                ? "Назначено."
+                : "Ошибка.");
         }
 
         static void EnrollStudent()
         {
-            Console.Write("Введите Id курса: ");
+            Console.Write("Id курса: ");
             int.TryParse(Console.ReadLine(), out int courseId);
+
             Console.WriteLine("Студенты:");
-            foreach (var s in manager.GetStudents()) Console.WriteLine($"{s.Id}: {s.Name}");
-            Console.Write("Введите Id студента: ");
+            foreach (var s in manager.GetStudents())
+                Console.WriteLine($"{s.Id}: {s.Name}");
+
+            Console.Write("Id студента: ");
             int.TryParse(Console.ReadLine(), out int studentId);
-            if (!manager.EnrollStudent(courseId, studentId))
-                Console.WriteLine("Ошибка записи студента.");
-            else
-                Console.WriteLine("Студент записан на курс.");
+
+            Console.WriteLine(manager.EnrollStudent(courseId, studentId)
+                ? "Студент записан."
+                : "Ошибка записи.");
         }
 
         static void ShowAllCourses()
@@ -294,25 +294,32 @@ namespace CourseManagement
         static void ShowCoursesByTeacher()
         {
             Console.WriteLine("Преподаватели:");
-            foreach (var t in manager.GetTeachers()) Console.WriteLine($"{t.Id}: {t.Name}");
-            Console.Write("Введите Id преподавателя: ");
+            foreach (var t in manager.GetTeachers())
+                Console.WriteLine($"{t.Id}: {t.Name}");
+
+            Console.Write("Введите Id: ");
             int.TryParse(Console.ReadLine(), out int teacherId);
-            var courses = manager.GetCoursesByTeacher(teacherId);
-            if (courses.Count == 0) Console.WriteLine("Нет назначенных курсов.");
-            else foreach (var c in courses) c.DisplayInfo();
+
+            var list = manager.GetCoursesByTeacher(teacherId);
+
+            if (list.Count == 0) Console.WriteLine("Нет курсов.");
+            else foreach (var c in list) c.DisplayInfo();
         }
 
         static void ShowStudentsInCourse()
         {
             Console.Write("Введите Id курса: ");
             int.TryParse(Console.ReadLine(), out int courseId);
+
             var students = manager.GetStudentsInCourse(courseId);
-            if (students.Count == 0) Console.WriteLine("Нет студентов на курсе.");
-            else
+            if (students.Count == 0)
             {
-                Console.WriteLine("Студенты на курсе:");
-                foreach (var s in students) Console.WriteLine($"{s.Id}: {s.Name}");
+                Console.WriteLine("Нет студентов.");
+                return;
             }
+
+            Console.WriteLine("Студенты:");
+            foreach (var s in students) Console.WriteLine($"{s.Id}: {s.Name}");
         }
     }
 }
